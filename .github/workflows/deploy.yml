@@ -1,0 +1,86 @@
+name: Java CI/CD to Server
+
+on:
+  push:
+    branches:
+      - main  # Trigger on pushes to the main branch
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+
+    # Use the secrets we configured earlier
+    env:
+      HOST: ${{ secrets.DEPLOY_HOST }}
+      USER: ${{ secrets.DEPLOY_USER }}
+      REMOTE_DIR: /home/alumne/PES22/ecorouteapk
+      REMOTE_PATH: /home/alumne/PES22/ecorouteapk/ecoroute.jar
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # ------------------------------------
+      # 1. BUILD ARTIFACT (CI)
+      # ------------------------------------
+      - name: Set up JDK 21 (or your desired version)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'microsoft'
+          cache: 'gradle'
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Build with Gradle
+        run: ./gradlew clean build -x test # Skip tests for faster deployment, assuming they ran in a prior job
+
+      # Find the generated JAR file path
+      - name: Get JAR File Name
+        id: jar_file
+        run: echo "NAME=$(find build/libs -name '*.jar' | head -n 1)" >> $GITHUB_OUTPUT
+      
+       # ------------------------------------
+       # 2. FILE TRANSFER (SCP)
+       # ------------------------------------
+      - name: Securely Copy JAR to Server (SCP)
+        uses: appleboy/scp-action@v0.1.7 # Use the dedicated SCP action
+        with:
+          host: ${{ env.HOST }}
+          username: ${{ env.USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 40422
+           # SOURCE: The path found in the previous step
+          source: ${{ steps.jar_file.outputs.NAME }}
+           # TARGET: The final location on the server
+          target: ${{ env.REMOTE_DIR }}
+          strip_components: 2
+           # IMPORTANT: We use the directory of the file as the target path for clean overwriting
+           # We transfer the file to the parent directory: /home/alumne/PES22/ecorouteapk/
+           # The remote file is automatically named after the source file's name.
+           # For consistency, we use the full path defined in env.REMOTE_PATH as the target directory.
+
+       # ------------------------------------
+       # 3. EXECUTE REMOTE COMMANDS (SSH)
+       # ------------------------------------
+      - name: Stop, Start, and Check Service via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ env.HOST }}
+          username: ${{ env.USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 40422
+         # FIX: This forces TTY allocation, solving the 'terminal is required' sudo error
+          request_pty: true 
+      
+           # The script runs on the remote server AFTER the file transfer
+          script: |
+            echo "Deployment finished. Restarting ecoroute service..."
+            
+             # Stop the service
+            sudo systemctl stop ecoroute
+
+            sudo systemctl start ecoroute
+
+            sudo systemctl is-active ecoroute

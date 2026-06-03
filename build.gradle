@@ -1,0 +1,53 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '3.5.6'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'ECORoutePES22'
+version = '0.0.1-SNAPSHOT'
+description = 'EcoRoute Application'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+    implementation 'io.jsonwebtoken:jjwt-api:0.11.2'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.2'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.2'
+    implementation 'org.springframework.boot:spring-boot-starter-validation' //starter validation
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-websocket' //websocket
+    implementation 'com.google.maps:google-maps-services:2.1.2'
+    implementation 'com.google.api-client:google-api-client:2.2.0' //handle google token and sign in
+    implementation 'com.google.auth:google-auth-library-oauth2-http:1.19.0' //handle authentification
+    implementation 'org.json:json:20171018'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+    runtimeOnly 'org.postgresql:postgresql'
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.5'
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+    implementation 'io.hypersistence:hypersistence-utils-hibernate-60:3.7.0' //jpa enum type stuff
+    implementation 'com.fasterxml.jackson.core:jackson-databind'//for comments
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-hibernate6' //for comments
+    implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6' //web page
+    implementation 'commons-codec:commons-codec:1.16.1'
+    implementation 'com.google.firebase:firebase-admin:9.7.0' //for app notifications
+    implementation 'me.paulschwarz:spring-dotenv:4.0.0' //for loading .env
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
